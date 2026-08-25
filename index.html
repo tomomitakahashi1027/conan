@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>名探偵キャラクター診断</title>
+<style>
+  :root {
+    --brown-dark: #4a2c20;
+    --brown: #704735;
+    --brown-red: #8a4938;
+    --paper: #f4ead5;
+    --paper-dark: #e4d2b2;
+    --ink: #33231c;
+    --gold: #b58a45;
+    --white: #fffaf0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: Georgia, "Hiragino Mincho ProN", "Yu Mincho", serif;
+    color: var(--ink);
+    background:
+      radial-gradient(circle at 20% 20%, rgba(120,80,45,.07), transparent 28%),
+      radial-gradient(circle at 80% 70%, rgba(120,80,45,.06), transparent 30%),
+      var(--paper);
+  }
+  .page {
+    width: min(720px, 94vw);
+    margin: 24px auto;
+    background: rgba(255,250,240,.9);
+    border: 10px solid var(--brown-dark);
+    box-shadow: 0 10px 30px rgba(50,30,20,.25);
+    position: relative;
+  }
+  .page::before {
+    content: "";
+    position: absolute;
+    inset: 8px;
+    border: 2px solid var(--gold);
+    pointer-events: none;
+  }
+  header {
+    padding: 42px 28px 28px;
+    text-align: center;
+    background: linear-gradient(145deg, var(--brown-dark), var(--brown));
+    color: var(--white);
+    position: relative;
+  }
+  .case {
+    letter-spacing: .18em;
+    font-size: .78rem;
+    opacity: .85;
+  }
+  h1 {
+    margin: 10px 0 8px;
+    font-size: clamp(2rem, 7vw, 3.5rem);
+    letter-spacing: .06em;
+  }
+  .subtitle { margin: 0; font-size: 1rem; }
+  main { padding: 30px 26px 36px; }
+  .screen { display: none; }
+  .screen.active { display: block; }
+  .intro {
+    text-align: center;
+    padding: 18px 8px;
+  }
+  .magnify { font-size: 3.4rem; margin-bottom: 4px; }
+  .intro h2, .result h2 { color: var(--brown-dark); margin: 8px 0 14px; }
+  .intro p { line-height: 1.8; }
+  button {
+    border: 0;
+    border-radius: 7px;
+    background: var(--brown);
+    color: white;
+    font-family: inherit;
+    font-size: 1rem;
+    padding: 14px 22px;
+    cursor: pointer;
+    box-shadow: 0 3px 0 var(--brown-dark);
+    transition: transform .08s, background .2s;
+  }
+  button:hover { background: var(--brown-red); }
+  button:active { transform: translateY(3px); box-shadow: none; }
+  .start-btn { min-width: 210px; margin-top: 14px; }
+  .progress {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 2px solid var(--paper-dark);
+    padding-bottom: 12px;
+    margin-bottom: 22px;
+    font-size: .9rem;
+    color: var(--brown);
+  }
+  .progressbar {
+    height: 8px;
+    background: var(--paper-dark);
+    border-radius: 99px;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+  .progressbar span {
+    display: block;
+    height: 100%;
+    width: 10%;
+    background: var(--brown-red);
+    transition: width .25s;
+  }
+  .question {
+    font-size: 1.25rem;
+    line-height: 1.65;
+    font-weight: bold;
+    margin: 0 0 20px;
+  }
+  .choices { display: grid; gap: 12px; }
+  .choice {
+    width: 100%;
+    text-align: left;
+    background: var(--white);
+    color: var(--ink);
+    border: 2px solid var(--paper-dark);
+    box-shadow: 0 2px 0 rgba(74,44,32,.18);
+    padding: 15px 16px;
+  }
+  .choice:hover { background: #efe0c3; border-color: var(--brown); }
+  .choice .letter {
+    display: inline-flex;
+    width: 30px;
+    height: 30px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--brown);
+    color: white;
+    margin-right: 10px;
+    font-family: Arial, sans-serif;
+    font-weight: bold;
+  }
+  .result { text-align: center; }
+  .result-card {
+    margin: 20px 0;
+    padding: 24px 18px;
+    background: #f0e1c5;
+    border: 3px double var(--brown);
+  }
+  .result-name {
+    font-size: clamp(2rem, 9vw, 3.4rem);
+    color: var(--brown-red);
+    margin: 8px 0;
+  }
+  .result-type { font-size: 1.1rem; font-weight: bold; }
+  .description { line-height: 1.8; }
+  .stats { margin: 22px auto; max-width: 500px; text-align: left; }
+  .stat { margin: 12px 0; }
+  .stat-top { display: flex; justify-content: space-between; font-size: .9rem; }
+  .bar { height: 10px; background: var(--paper-dark); border-radius: 99px; overflow: hidden; }
+  .bar span { display: block; height: 100%; background: var(--brown-red); }
+  .rank {
+    text-align: left;
+    margin: 22px auto;
+    max-width: 500px;
+    border-top: 1px solid var(--paper-dark);
+  }
+  .rank-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 9px 2px;
+    border-bottom: 1px solid var(--paper-dark);
+  }
+  .actions { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin-top: 24px; }
+  .secondary { background: var(--brown-dark); }
+  footer {
+    text-align: center;
+    padding: 14px;
+    font-size: .75rem;
+    color: #735d50;
+    border-top: 1px solid var(--paper-dark);
+  }
+  .note {
+    margin-top: 22px;
+    font-size: .78rem;
+    line-height: 1.6;
+    color: #725b4d;
+  }
+  @media (max-width: 480px) {
+    .page { border-width: 6px; margin: 8px auto; }
+    main { padding: 22px 16px 28px; }
+    header { padding: 34px 18px 24px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div class="case">CASE FILE • CHARACTER DIAGNOSIS</div>
+    <h1>名探偵キャラクター診断</h1>
+    <p class="subtitle">10問の質問から、あなたのタイプを推理します。</p>
+  </header>
+
+  <main>
+    <section id="startScreen" class="screen active">
+      <div class="intro">
+        <div class="magnify">🔎</div>
+        <h2>あなたはどのタイプ？</h2>
+        <p>
+          10問の質問に答えてください。<br>
+          あなたの回答から、8人のキャラクターの中で<br>
+          一番近いタイプを診断します。
+        </p>
+        <button class="start-btn" onclick="startGame()">診断を開始する</button>
+        <div class="note">
+          ※このゲームはファンによる非公式の診断ゲームです。公式画像・ロゴは使用していません。
+        </div>
+      </div>
+    </section>
+
+    <section id="quizScreen" class="screen">
+      <div class="progress">
+        <div>CASE FILE <strong id="qNumber">01</strong> / 10</div>
+        <div id="percent">10%</div>
+      </div>
+      <div class="progressbar"><span id="progressFill"></span></div>
+      <div style="height:22px"></div>
+      <p id="questionText" class="question"></p>
+      <div id="choices" class="choices"></div>
+    </section>
+
+    <section id="resultScreen" class="screen result">
+      <div class="magnify">🔎</div>
+      <h2>YOUR RESULT</h2>
+      <div class="result-card">
+        <div>あなたのタイプは……</div>
+        <div id="resultName" class="result-name"></div>
+        <div id="resultType" class="result-type"></div>
+        <p id="resultDescription" class="description"></p>
+      </div>
+
+      <div class="stats">
+        <h3>あなたの探偵力</h3>
+        <div class="stat">
+          <div class="stat-top"><span>推理力</span><span id="statReason"></span></div>
+          <div class="bar"><span id="barReason"></span></div>
+        </div>
+        <div class="stat">
+          <div class="stat-top"><span>行動力</span><span id="statAction"></span></div>
+          <div class="bar"><span id="barAction"></span></div>
+        </div>
+        <div class="stat">
+          <div class="stat-top"><span>知性</span><span id="statIntellect"></span></div>
+          <div class="bar"><span id="barIntellect"></span></div>
+        </div>
+        <div class="stat">
+          <div class="stat-top"><span>発想力</span><span id="statIdea"></span></div>
+          <div class="bar"><span id="barIdea"></span></div>
+        </div>
+        <div class="stat">
+          <div class="stat-top"><span>協調性</span><span id="statTeam"></span></div>
+          <div class="bar"><span id="barTeam"></span></div>
+        </div>
+      </div>
+
+      <div class="rank">
+        <h3>診断ランキング</h3>
+        <div id="ranking"></div>
+      </div>
+
+      <div class="actions">
+        <button onclick="startGame()">もう一度診断する</button>
+        <button class="secondary" onclick="copyResult()">結果をコピー</button>
+      </div>
+      <p id="copyMessage" class="note"></p>
+    </section>
+  </main>
+
+  <footer>CASE FILE • 10 QUESTIONS • CHARACTER DIAGNOSIS</footer>
+</div>
+
+<script>
+const characters = {
+  "江戸川コナン": {
+    type: "冷静な名探偵タイプ",
+    description: "観察力と推理力に優れ、証拠を集めながら冷静に真相へ近づくタイプ。難しい問題ほど燃えるかも！",
+    stats: {reason: 5, action: 4, intellect: 5, idea: 4, team: 3}
+  },
+  "毛利蘭": {
+    type: "勇気と優しさのヒーロータイプ",
+    description: "仲間を大切にし、困っている人を放っておけないタイプ。ここぞというときの勇気も抜群！",
+    stats: {reason: 3, action: 5, intellect: 3, idea: 3, team: 5}
+  },
+  "灰原哀": {
+    type: "クールな頭脳派タイプ",
+    description: "慎重に情報を集め、落ち着いて物事を考えるタイプ。知識を使ってピンチを切り抜けるのが得意！",
+    stats: {reason: 5, action: 2, intellect: 5, idea: 4, team: 3}
+  },
+  "服部平次": {
+    type: "熱血行動派タイプ",
+    description: "考えるだけで終わらず、すぐ行動できるタイプ。正しいと思ったことにはまっすぐ進みます！",
+    stats: {reason: 4, action: 5, intellect: 4, idea: 3, team: 4}
+  },
+  "怪盗キッド": {
+    type: "大胆なアイデアマンタイプ",
+    description: "発想が豊かで、普通とは違う方法を思いつくタイプ。ピンチでも楽しみながら突破口を探します！",
+    stats: {reason: 4, action: 4, intellect: 4, idea: 5, team: 2}
+  },
+  "安室透": {
+    type: "万能な戦略家タイプ",
+    description: "状況を素早く判断し、いくつもの方法を考えられるタイプ。冷静さと行動力のバランスが魅力です！",
+    stats: {reason: 5, action: 5, intellect: 5, idea: 4, team: 4}
+  },
+  "遠山和葉": {
+    type: "明るくまっすぐな友情タイプ",
+    description: "仲間思いで気持ちを素直に表現できるタイプ。明るさと行動力で周りを元気にします！",
+    stats: {reason: 3, action: 4, intellect: 2, idea: 3, team: 5}
+  },
+  "吉田歩美": {
+    type: "好奇心いっぱいの探検家タイプ",
+    description: "「知りたい！」という気持ちが強く、仲間と一緒に新しいことへ挑戦するタイプです！",
+    stats: {reason: 3, action: 4, intellect: 3, idea: 5, team: 5}
+  }
+};
+
+const questions = [
+  {
+    q: "友達と一緒に謎を解くことになった！あなたは？",
+    choices: [
+      ["証拠を集めてじっくり考える", ["江戸川コナン",3], ["灰原哀",2], ["安室透",1]],
+      ["みんなで相談しながら考える", ["毛利蘭",2], ["遠山和葉",2], ["吉田歩美",2]],
+      ["とりあえず現場を見に行く", ["服部平次",3], ["毛利蘭",1], ["遠山和葉",1]],
+      ["思いついた方法を試してみる", ["怪盗キッド",3], ["吉田歩美",2], ["服部平次",1]]
+    ]
+  },
+  {
+    q: "友達が困っている！あなたなら？",
+    choices: [
+      ["どうすれば解決できるか考える", ["江戸川コナン",2], ["灰原哀",2], ["安室透",2]],
+      ["すぐに助けに行く", ["毛利蘭",3], ["服部平次",2], ["遠山和葉",2]],
+      ["まず話を聞いてあげる", ["毛利蘭",2], ["遠山和葉",3], ["吉田歩美",2]],
+      ["面白い方法で助けてみる", ["怪盗キッド",3], ["吉田歩美",2], ["安室透",1]]
+    ]
+  },
+  {
+    q: "知らない場所で怪しいものを見つけたら？",
+    choices: [
+      ["周りを観察して手がかりを探す", ["江戸川コナン",3], ["灰原哀",2], ["安室透",1]],
+      ["近づいて確認する", ["服部平次",3], ["毛利蘭",2], ["遠山和葉",1]],
+      ["少し離れて様子を見る", ["灰原哀",3], ["江戸川コナン",2], ["安室透",1]],
+      ["「これは何だろう？」とワクワクする", ["吉田歩美",3], ["怪盗キッド",2], ["遠山和葉",1]]
+    ]
+  },
+  {
+    q: "テストで難しい問題が出た！",
+    choices: [
+      ["順番に考えて答えを導き出す", ["江戸川コナン",3], ["灰原哀",2], ["安室透",2]],
+      ["直感で答えてみる", ["服部平次",2], ["遠山和葉",2], ["吉田歩美",1]],
+      ["別の方法がないか考える", ["灰原哀",3], ["安室透",2], ["怪盗キッド",2]],
+      ["思いついた方法で挑戦する", ["怪盗キッド",3], ["吉田歩美",2], ["服部平次",1]]
+    ]
+  },
+  {
+    q: "友達から秘密を打ち明けられたら？",
+    choices: [
+      ["絶対に秘密を守る", ["灰原哀",3], ["江戸川コナン",2], ["安室透",2]],
+      ["友達の気持ちを一番に考える", ["毛利蘭",3], ["遠山和葉",3], ["吉田歩美",2]],
+      ["本当に必要なら誰かに相談する", ["安室透",3], ["江戸川コナン",2], ["灰原哀",2]],
+      ["「これは大事件だ！」と興味津々になる", ["吉田歩美",2], ["怪盗キッド",2], ["服部平次",1]]
+    ]
+  },
+  {
+    q: "突然、ピンチになった！",
+    choices: [
+      ["冷静に状況を整理する", ["江戸川コナン",3], ["灰原哀",3], ["安室透",2]],
+      ["仲間を守るために動く", ["毛利蘭",3], ["服部平次",3], ["遠山和葉",2]],
+      ["安全な方法を考える", ["灰原哀",2], ["安室透",3], ["江戸川コナン",2]],
+      ["勇気を出して突破する", ["服部平次",2], ["毛利蘭",2], ["怪盗キッド",3]]
+    ]
+  },
+  {
+    q: "友達と遊ぶならどれ？",
+    choices: [
+      ["謎解きゲーム", ["江戸川コナン",2], ["灰原哀",2], ["安室透",1]],
+      ["スポーツや外遊び", ["服部平次",3], ["毛利蘭",2], ["遠山和葉",2]],
+      ["ゲームやパズル", ["灰原哀",3], ["江戸川コナン",2], ["安室透",2]],
+      ["みんなでワイワイ遊ぶ", ["吉田歩美",3], ["遠山和葉",3], ["毛利蘭",2]]
+    ]
+  },
+  {
+    q: "あなたが一番欲しい能力は？",
+    choices: [
+      ["どんな謎でも解ける推理力", ["江戸川コナン",3], ["灰原哀",2], ["安室透",2]],
+      ["どんな人でも助けられる勇気", ["毛利蘭",3], ["服部平次",3], ["遠山和葉",2]],
+      ["どんなことでも知っている知識", ["灰原哀",3], ["安室透",3], ["江戸川コナン",2]],
+      ["誰も思いつかないアイデア", ["怪盗キッド",3], ["吉田歩美",3], ["服部平次",1]]
+    ]
+  },
+  {
+    q: "友達と意見が違ったら？",
+    choices: [
+      ["「証拠を見て考えよう」と言う", ["江戸川コナン",3], ["灰原哀",2], ["安室透",2]],
+      ["自分の考えをしっかり伝える", ["服部平次",3], ["遠山和葉",2], ["毛利蘭",2]],
+      ["相手の意見をまず聞く", ["毛利蘭",3], ["遠山和葉",3], ["吉田歩美",2]],
+      ["別のアイデアを提案する", ["怪盗キッド",3], ["安室透",2], ["吉田歩美",2]]
+    ]
+  },
+  {
+    q: "あなたが事件を解決するとしたら？",
+    choices: [
+      ["推理で真相を突き止める", ["江戸川コナン",3], ["灰原哀",2], ["安室透",2]],
+      ["仲間と協力して解決する", ["毛利蘭",3], ["遠山和葉",3], ["吉田歩美",2]],
+      ["冷静に情報を分析する", ["灰原哀",3], ["安室透",3], ["江戸川コナン",2]],
+      ["大胆な作戦で犯人を追い詰める", ["怪盗キッド",3], ["服部平次",3], ["安室透",1]]
+    ]
+  }
+];
+
+let current = 0;
+let scores = {};
+let answers = [];
+
+function resetScores() {
+  scores = {};
+  Object.keys(characters).forEach(name => scores[name] = 0);
+}
+
+function showScreen(id) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+
+function startGame() {
+  current = 0;
+  answers = [];
+  resetScores();
+  showScreen("quizScreen");
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const item = questions[current];
+  const number = String(current + 1).padStart(2, "0");
+  document.getElementById("qNumber").textContent = number;
+  document.getElementById("percent").textContent = `${Math.round(((current + 1) / questions.length) * 100)}%`;
+  document.getElementById("progressFill").style.width = `${((current + 1) / questions.length) * 100}%`;
+  document.getElementById("questionText").textContent = item.q;
+
+  const choices = document.getElementById("choices");
+  choices.innerHTML = "";
+  const letters = ["A","B","C","D"];
+
+  item.choices.forEach((choice, i) => {
+    const btn = document.createElement("button");
+    btn.className = "choice";
+    btn.innerHTML = `<span class="letter">${letters[i]}</span>${choice[0]}`;
+    btn.onclick = () => chooseAnswer(choice);
+    choices.appendChild(btn);
+  });
+}
+
+function chooseAnswer(choice) {
+  answers.push(choice[0]);
+  for (let i = 1; i < choice.length; i++) {
+    const [name, points] = choice[i];
+    scores[name] += points;
+  }
+
+  current++;
+  if (current < questions.length) {
+    renderQuestion();
+  } else {
+    showResult();
+  }
+}
+
+function showResult() {
+  const ranking = Object.entries(scores).sort((a,b) => b[1] - a[1]);
+  const winner = ranking[0][0];
+  const data = characters[winner];
+
+  document.getElementById("resultName").textContent = winner;
+  document.getElementById("resultType").textContent = data.type;
+  document.getElementById("resultDescription").textContent = data.description;
+
+  const statKeys = [
+    ["reason","statReason","barReason"],
+    ["action","statAction","barAction"],
+    ["intellect","statIntellect","barIntellect"],
+    ["idea","statIdea","barIdea"],
+    ["team","statTeam","barTeam"]
+  ];
+  statKeys.forEach(([key, textId, barId]) => {
+    const value = data.stats[key];
+    document.getElementById(textId).textContent = "★".repeat(value) + "☆".repeat(5-value);
+    document.getElementById(barId).style.width = `${value * 20}%`;
+  });
+
+  const rankBox = document.getElementById("ranking");
+  rankBox.innerHTML = ranking.map(([name, score], i) =>
+    `<div class="rank-row"><span>${i + 1}位　${name}</span><strong>${score} pt</strong></div>`
+  ).join("");
+
+  showScreen("resultScreen");
+}
+
+async function copyResult() {
+  const name = document.getElementById("resultName").textContent;
+  const type = document.getElementById("resultType").textContent;
+  const text = `名探偵キャラクター診断\n私の診断結果は「${name}」タイプ！\n${type}`;
+  try {
+    await navigator.clipboard.writeText(text);
+    document.getElementById("copyMessage").textContent = "診断結果をコピーしました！";
+  } catch {
+    document.getElementById("copyMessage").textContent = text;
+  }
+}
+</script>
+</body>
+</html>
